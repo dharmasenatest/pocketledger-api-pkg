@@ -4,6 +4,7 @@
   "description": "PocketLedger mock REST API for React Native technical assessment",
   "main": "src/server.js",
   "scripts": {
+    "build": "tsc",
     "start": "node src/server.js",
     "dev": "node --watch src/server.js"
   },
