@@ -1,0 +1,342 @@
+{
+  "info": {
+    "name": "PocketLedger API — Assessment v4",
+    "_postman_id": "pl-assessment-2024",
+    "description": "Complete API collection for the PocketLedger React Native technical assessment.\n\nWorkflow:\n1. Run 'Login' to populate {{accessToken}} and {{refreshToken}}\n2. All other requests use Bearer auth automatically\n3. Use the Admin/Simulation folder to enable delays and failures for testing",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl",      "value": "http://localhost:3000", "type": "string" },
+    { "key": "accessToken",  "value": "", "type": "string" },
+    { "key": "refreshToken", "value": "", "type": "string" },
+    { "key": "txnId",        "value": "txn_0001", "type": "string" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health check",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Login (candidate)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r = pm.response.json();",
+                  "if (r.accessToken)  pm.collectionVariables.set('accessToken',  r.accessToken);",
+                  "if (r.refreshToken) pm.collectionVariables.set('refreshToken', r.refreshToken);",
+                  "if (r.data && r.data[0]) pm.collectionVariables.set('txnId', r.data[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"candidate@pocketledger.dev\",\n  \"password\": \"Assessment2024!\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login (senior)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r = pm.response.json();",
+                  "if (r.accessToken)  pm.collectionVariables.set('accessToken',  r.accessToken);",
+                  "if (r.refreshToken) pm.collectionVariables.set('refreshToken', r.refreshToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"senior@pocketledger.dev\",\n  \"password\": \"Senior2024!\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Refresh token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r = pm.response.json();",
+                  "if (r.accessToken) pm.collectionVariables.set('accessToken', r.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/refresh",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/logout",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login — invalid credentials (expect 401)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"wrong@example.com\",\n  \"password\": \"badpassword\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Transactions",
+      "item": [
+        {
+          "name": "Get all (first page)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r = pm.response.json();",
+                  "if (r.data && r.data[0]) pm.collectionVariables.set('txnId', r.data[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/transactions?limit=20", "host": ["{{baseUrl}}"], "path": ["transactions"], "query": [{ "key": "limit", "value": "20" }] }
+          }
+        },
+        {
+          "name": "Get second page (cursor-based)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/transactions?cursor=MjA%3D&limit=20", "host": ["{{baseUrl}}"], "path": ["transactions"], "query": [{ "key": "cursor", "value": "MjA=" }, { "key": "limit", "value": "20" }] }
+          }
+        },
+        {
+          "name": "Search by merchant",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/transactions?q=starbucks", "host": ["{{baseUrl}}"], "path": ["transactions"], "query": [{ "key": "q", "value": "starbucks" }] }
+          }
+        },
+        {
+          "name": "Filter by category (Food)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/transactions?category=Food", "host": ["{{baseUrl}}"], "path": ["transactions"], "query": [{ "key": "category", "value": "Food" }] }
+          }
+        },
+        {
+          "name": "Filter credits (income) only",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/transactions?type=credit", "host": ["{{baseUrl}}"], "path": ["transactions"], "query": [{ "key": "type", "value": "credit" }] }
+          }
+        },
+        {
+          "name": "Search + category filter",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/transactions?q=uber&category=Transport", "host": ["{{baseUrl}}"], "path": ["transactions"], "query": [{ "key": "q", "value": "uber" }, { "key": "category", "value": "Transport" }] }
+          }
+        },
+        {
+          "name": "Mark transaction as reviewed (PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/transactions/{{txnId}}",
+            "body": { "mode": "raw", "raw": "{\n  \"reviewed\": true\n}" }
+          }
+        },
+        {
+          "name": "Update description (PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/transactions/{{txnId}}",
+            "body": { "mode": "raw", "raw": "{\n  \"description\": \"Weekly grocery run — updated note\"\n}" }
+          }
+        },
+        {
+          "name": "Patch non-existent transaction (expect 404)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/transactions/txn_9999",
+            "body": { "mode": "raw", "raw": "{\n  \"reviewed\": true\n}" }
+          }
+        },
+        {
+          "name": "Delete transaction",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/transactions/{{txnId}}"
+          }
+        },
+        {
+          "name": "Access without token (expect 401)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/transactions"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dashboard",
+      "item": [
+        {
+          "name": "Get summary",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/dashboard/summary"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "Update currency preference",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/users/me",
+            "body": { "mode": "raw", "raw": "{\n  \"currency\": \"GBP\",\n  \"locale\": \"en-GB\"\n}" }
+          }
+        },
+        {
+          "name": "Update theme",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/users/me",
+            "body": { "mode": "raw", "raw": "{\n  \"theme\": \"dark\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin / Simulation",
+      "item": [
+        {
+          "name": "Get sim config",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/sim"
+          }
+        },
+        {
+          "name": "Enable 3 s delay (test slow network)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/admin/sim",
+            "body": { "mode": "raw", "raw": "{\n  \"delayMs\": 3000\n}" }
+          }
+        },
+        {
+          "name": "Enable 30% failure rate (test retry logic)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/admin/sim",
+            "body": { "mode": "raw", "raw": "{\n  \"failureRate\": 0.3,\n  \"failStatusCode\": 503\n}" }
+          }
+        },
+        {
+          "name": "Simulate offline (100% failure)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/admin/sim",
+            "body": { "mode": "raw", "raw": "{\n  \"failureRate\": 1.0,\n  \"failStatusCode\": 503\n}" }
+          }
+        },
+        {
+          "name": "Reset sim to normal",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/admin/sim",
+            "body": { "mode": "raw", "raw": "{\n  \"delayMs\": 0,\n  \"failureRate\": 0\n}" }
+          }
+        },
+        {
+          "name": "Reset all data (reseed transactions)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "url": "{{baseUrl}}/admin/reset"
+          }
+        },
+        {
+          "name": "Get stats",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/stats"
+          }
+        }
+      ]
+    }
+  ]
+}

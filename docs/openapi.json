@@ -1,0 +1,334 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "PocketLedger API",
+    "description": "Mock REST API for the PocketLedger React Native technical assessment. Implements the full API contract from the Master Assessment v4 document.\n\n## Authentication\nUse `POST /auth/login` to obtain tokens. Pass the `accessToken` as `Authorization: Bearer <token>` on all protected routes.\n\n## Test credentials\n| Email | Password | Plan |\n|---|---|---|\n| candidate@pocketledger.dev | Assessment2024! | premium |\n| senior@pocketledger.dev | Senior2024! | premium |\n\n## Simulation controls\nUse `PATCH /admin/sim` to simulate slow networks and random failures for retry and offline testing.",
+    "version": "1.0.0",
+    "contact": { "name": "Assessment Support" }
+  },
+  "servers": [
+    { "url": "http://localhost:3000", "description": "Local development" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "UserProfile": {
+        "type": "object",
+        "properties": {
+          "userId":           { "type": "string", "example": "usr_001" },
+          "fullName":         { "type": "string", "example": "Alex Johnson" },
+          "email":            { "type": "string", "example": "candidate@pocketledger.dev" },
+          "phone":            { "type": "string", "example": "+1 555 000 1234" },
+          "avatarUrl":        { "type": "string", "nullable": true },
+          "plan":             { "type": "string", "enum": ["free","premium"] },
+          "currency":         { "type": "string", "example": "USD" },
+          "locale":           { "type": "string", "example": "en-US" },
+          "theme":            { "type": "string", "enum": ["system","light","dark"] },
+          "biometricEnabled": { "type": "boolean" },
+          "createdAt":        { "type": "string", "format": "date-time" }
+        }
+      },
+      "Transaction": {
+        "type": "object",
+        "properties": {
+          "id":            { "type": "string", "example": "txn_0001" },
+          "merchant":      { "type": "string", "example": "Starbucks" },
+          "amount":        { "type": "number", "description": "Negative = debit, positive = credit", "example": -4.75 },
+          "currency":      { "type": "string", "example": "USD" },
+          "category":      { "type": "string", "enum": ["Food","Transport","Housing","Health","Income","Other"] },
+          "date":          { "type": "string", "format": "date-time" },
+          "reviewed":      { "type": "boolean" },
+          "status":        { "type": "string", "enum": ["pending","settled","failed"] },
+          "paymentMethod": { "type": "string", "example": "Visa ••4521" },
+          "reference":     { "type": "string", "example": "REF-AB12CD34" },
+          "description":   { "type": "string", "nullable": true }
+        }
+      },
+      "TransactionsResponse": {
+        "type": "object",
+        "properties": {
+          "data":        { "type": "array", "items": { "$ref": "#/components/schemas/Transaction" } },
+          "nextCursor":  { "type": "string", "nullable": true, "description": "Pass as `cursor` in next request. Null when no more pages." },
+          "hasMore":     { "type": "boolean" },
+          "total":       { "type": "integer", "description": "Total matching records (after filtering)" }
+        }
+      },
+      "DashboardSummary": {
+        "type": "object",
+        "properties": {
+          "totalBalance":       { "type": "number", "example": 12480.50 },
+          "monthlySpend":       { "type": "number", "example": 2140.00 },
+          "budgetLimit":        { "type": "number", "example": 3000.00 },
+          "categoryBreakdown":  {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "category": { "type": "string" },
+                "amount":   { "type": "number" },
+                "color":    { "type": "string" }
+              }
+            }
+          },
+          "recentTransactions": { "type": "array", "items": { "$ref": "#/components/schemas/Transaction" } }
+        }
+      },
+      "SimConfig": {
+        "type": "object",
+        "properties": {
+          "delayMs":        { "type": "integer", "description": "Artificial delay in ms (0–30000)", "example": 0 },
+          "failureRate":    { "type": "number",  "description": "Random failure probability (0.0–1.0)", "example": 0 },
+          "failStatusCode": { "type": "integer", "description": "HTTP status returned on simulated failure", "example": 500 }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error":   { "type": "string" },
+          "details": { "type": "array", "items": { "type": "object" } }
+        }
+      }
+    }
+  },
+  "security": [{ "BearerAuth": [] }],
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": ["Health"],
+        "summary": "Health check",
+        "security": [],
+        "responses": {
+          "200": { "description": "Service is running" }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Login with email and password",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email","password"],
+                "properties": {
+                  "email":    { "type": "string", "example": "candidate@pocketledger.dev" },
+                  "password": { "type": "string", "example": "Assessment2024!" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Login successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "accessToken":  { "type": "string" },
+                    "refreshToken": { "type": "string" },
+                    "user": { "$ref": "#/components/schemas/UserProfile" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "description": "Invalid credentials", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+        }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Exchange a refresh token for a new access token",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["refreshToken"],
+                "properties": { "refreshToken": { "type": "string" } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "New access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "accessToken": { "type": "string" } }
+                }
+              }
+            }
+          },
+          "401": { "description": "Refresh token invalid or expired" }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Logout and revoke the refresh token",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "refreshToken": { "type": "string" } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": { "description": "Logged out" }
+        }
+      }
+    },
+    "/transactions": {
+      "get": {
+        "tags": ["Transactions"],
+        "summary": "Get paginated transactions",
+        "description": "Cursor-based pagination. Use `nextCursor` from the response as the `cursor` query param in the next request. Returns up to `limit` items (default 20, max 100).",
+        "parameters": [
+          { "name": "cursor",   "in": "query", "schema": { "type": "string" },  "description": "Opaque cursor from previous response" },
+          { "name": "limit",    "in": "query", "schema": { "type": "integer", "default": 20, "maximum": 100 } },
+          { "name": "q",        "in": "query", "schema": { "type": "string" },  "description": "Search by merchant name, description, or reference" },
+          { "name": "category", "in": "query", "schema": { "type": "string", "enum": ["Food","Transport","Housing","Health","Income","Other"] } },
+          { "name": "type",     "in": "query", "schema": { "type": "string", "enum": ["debit","credit","all"] } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Transaction list",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TransactionsResponse" } } }
+          },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/transactions/{id}": {
+      "patch": {
+        "tags": ["Transactions"],
+        "summary": "Update a transaction (reviewed status, description, category)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reviewed":    { "type": "boolean" },
+                  "description": { "type": "string" },
+                  "category":    { "type": "string", "enum": ["Food","Transport","Housing","Health","Income","Other"] }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Updated transaction", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Transaction" } } } },
+          "404": { "description": "Transaction not found" }
+        }
+      },
+      "delete": {
+        "tags": ["Transactions"],
+        "summary": "Delete a transaction",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "204": { "description": "Deleted" },
+          "404": { "description": "Transaction not found" }
+        }
+      }
+    },
+    "/dashboard/summary": {
+      "get": {
+        "tags": ["Dashboard"],
+        "summary": "Get the financial summary for the Dashboard screen",
+        "responses": {
+          "200": {
+            "description": "Dashboard summary",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DashboardSummary" } } }
+          }
+        }
+      }
+    },
+    "/users/me": {
+      "patch": {
+        "tags": ["Users"],
+        "summary": "Update current user preferences",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "currency":         { "type": "string", "example": "GBP" },
+                  "locale":           { "type": "string", "example": "en-GB" },
+                  "theme":            { "type": "string", "enum": ["system","light","dark"] },
+                  "biometricEnabled": { "type": "boolean" },
+                  "fullName":         { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Updated profile", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UserProfile" } } } }
+        }
+      }
+    },
+    "/admin/sim": {
+      "get": {
+        "tags": ["Admin / Simulation"],
+        "summary": "Get current simulation config",
+        "security": [],
+        "responses": { "200": { "description": "Current config", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SimConfig" } } } } }
+      },
+      "patch": {
+        "tags": ["Admin / Simulation"],
+        "summary": "Update simulation config",
+        "description": "Control network delay and failure injection for testing retry, offline, and error-state logic.\n\n**Examples:**\n- Slow network: `{ \"delayMs\": 3000 }`\n- 30% failure rate: `{ \"failureRate\": 0.3, \"failStatusCode\": 503 }`\n- Simulate offline: `{ \"failureRate\": 1.0, \"failStatusCode\": 503 }`\n- Reset to normal: `{ \"delayMs\": 0, \"failureRate\": 0 }`",
+        "security": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/SimConfig" }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Config updated" } }
+      }
+    },
+    "/admin/reset": {
+      "post": {
+        "tags": ["Admin / Simulation"],
+        "summary": "Reset all data — reseed 160 transactions",
+        "security": [],
+        "responses": { "200": { "description": "Data reset" } }
+      }
+    },
+    "/admin/stats": {
+      "get": {
+        "tags": ["Admin / Simulation"],
+        "summary": "Get transaction statistics (useful for verifying pagination)",
+        "security": [],
+        "responses": { "200": { "description": "Stats" } }
+      }
+    }
+  }
+}
