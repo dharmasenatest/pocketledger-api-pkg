@@ -47,11 +47,11 @@ app.get('/health', (_req: Request, res: Response) => {
 
 // ─── Routes ───────────────────────────────────────────────────────────────────
 
-app.use('/auth',         authRoutes);
-app.use('/transactions', transactionsRoutes);
-app.use('/dashboard',    dashboardRoutes);
-app.use('/users',        usersRoutes);
-app.use('/admin',        adminRoutes);
+app.use('/api/auth',         authRoutes);
+app.use('/api/transactions', transactionsRoutes);
+app.use('/api/dashboard',    dashboardRoutes);
+app.use('/api/users',        usersRoutes);
+app.use('/api/admin',        adminRoutes);
 
 // ─── 404 handler ─────────────────────────────────────────────────────────────
 
